@@ -24,7 +24,7 @@ export function ResetPassword() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="flex min-h-screen items-center justify-center bg-canvas bg-cover bg-right-top p-6" style={{ backgroundImage: 'url(/insights/bg-home.jpg)' }}>
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-6">
         <h1 className="text-lg font-semibold">Choose a new password</h1>
         <Field label="New password">

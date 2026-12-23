@@ -70,7 +70,7 @@ export function Layout({ children }: { children: ReactNode }) {
   };
 
   const nav = (
-    <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-3">
+    <nav className="flex flex-1 flex-col gap-2 overflow-y-auto px-2.5 py-3">
       {items
         .filter((i) => i.show !== false)
         .map((i) => (
@@ -80,12 +80,12 @@ export function Layout({ children }: { children: ReactNode }) {
             onClick={() => setOpen(false)}
             aria-current={here === i.to ? 'page' : undefined}
             className={cx(
-              'flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition-colors duration-150',
-              here === i.to ? 'bg-marigold font-semibold text-aubergine' : 'text-white/85 hover:bg-white/10 hover:text-marigold',
+              'flex items-center gap-2.5 rounded-[9px] border-2 border-white/90 px-2.5 py-[7px] text-[13px] font-semibold text-white transition-colors duration-150',
+              here === i.to ? 'bg-[#123a8f] shadow-[0_0_0_1px_rgba(255,255,255,0.35)]' : 'hover:bg-white/10',
             )}
           >
-            <i.icon className="h-4 w-4 shrink-0" aria-hidden />
-            {i.label}
+            <i.icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+            <span className="flex-1 text-center leading-tight">{i.label}</span>
           </Link>
         ))}
     </nav>
@@ -96,7 +96,7 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
       {/* Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-aubergine text-white lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-[#032061] text-white lg:flex">
         <Brand />
         {nav}
         <SidebarFooter />
@@ -117,9 +117,9 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b-2 border-marigold bg-white/95 px-4 backdrop-blur">
-          <button className="rounded p-1.5 text-muted hover:bg-canvas lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+      <div className="flex min-w-0 flex-1 flex-col bg-[#F4F7FC] bg-no-repeat" style={{ backgroundImage: 'url(/insights/bg-page.jpg)', backgroundSize: '100% auto', backgroundPosition: 'right bottom', backgroundAttachment: 'fixed' }}>
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-[#0a2470] px-4 text-white shadow-md">
+          <button className="rounded p-1.5 text-white hover:bg-white/10 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
           <form onSubmit={onSearch} className="relative hidden max-w-md flex-1 sm:block">
@@ -128,7 +128,7 @@ export function Layout({ children }: { children: ReactNode }) {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search shipment ID, patient, medicine, hospital, AWB…"
-              className="w-full rounded-lg border border-line bg-mist py-1.5 pl-8 pr-3 text-sm focus:border-navy-600 focus:bg-white focus:outline-none"
+              className="w-full rounded-[9px] border-2 border-[#C9CED8] bg-white py-1 pl-8 pr-3 text-sm text-ink focus:border-navy-600 focus:outline-none"
               aria-label="Search shipments"
             />
           </form>
@@ -137,7 +137,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <select
                 value={scope}
                 onChange={(e) => setScope(e.target.value as typeof scope)}
-                className="rounded-lg border border-line bg-white px-2 py-1.5 text-sm text-ink"
+                className="rounded-[9px] border-2 border-[#C9CED8] bg-white px-2 py-1 text-sm text-ink"
                 aria-label="Department"
               >
                 <option value="ALL">All departments</option>
@@ -145,25 +145,25 @@ export function Layout({ children }: { children: ReactNode }) {
                 <option value="RARE_DISEASE">{DEPT_LABEL.RARE_DISEASE}</option>
               </select>
             ) : (
-              scope !== 'ALL' && <span className="hidden rounded-lg bg-navy-50 px-2 py-1 text-xs font-semibold text-navy-700 sm:inline">{DEPT_LABEL[scope]}</span>
+              scope !== 'ALL' && <span className="hidden rounded-lg bg-white/15 px-2 py-1 text-xs font-semibold text-white sm:inline">{DEPT_LABEL[scope]}</span>
             )}
             <span
-              className={cx('hidden items-center gap-1.5 text-xs md:flex', status === 'live' ? 'text-ok' : status === 'offline' ? 'text-err' : 'text-muted')}
+              className={cx('hidden items-center gap-1.5 text-xs md:flex', status === 'live' ? 'text-[#7CE38B]' : status === 'offline' ? 'text-[#FF8A8A]' : 'text-white/70')}
               title={status === 'live' ? 'Live updates connected' : status === 'offline' ? 'Live updates disconnected – data may be stale' : 'Connecting…'}
             >
-              <span className={cx('h-2 w-2 rounded-full', status === 'live' ? 'bg-ok' : status === 'offline' ? 'bg-err' : 'bg-line')} />
+              <span className={cx('h-2 w-2 rounded-full', status === 'live' ? 'bg-[#7CE38B]' : status === 'offline' ? 'bg-[#FF8A8A]' : 'bg-white/40')} />
               {status === 'live' ? 'Live' : status === 'offline' ? 'Offline' : '…'}
             </span>
-            <span className="hidden text-xs text-muted xl:inline">{today}</span>
+            <span className="hidden text-xs text-white/75 xl:inline">{today}</span>
             <SheetSyncButton />
-            <button onClick={() => navigate('/shipments?new=1')} className="inline-flex items-center gap-1 rounded-lg bg-marigold px-3 py-1.5 text-sm font-semibold text-aubergine transition hover:brightness-95">
+            <button onClick={() => navigate('/shipments?new=1')} className="inline-flex items-center gap-1 rounded-[9px] border-2 border-white bg-[#118DFF] px-3 py-1 text-sm font-semibold text-white transition hover:bg-[#0B6FD6]">
               <Plus className="h-4 w-4" /> <span className="hidden sm:inline">New shipment</span>
             </button>
             <div className="hidden text-right leading-tight md:block">
-              <div className="text-sm font-medium text-ink">{profile?.full_name}</div>
-              <div className="text-xs text-muted">{profile ? ROLE_LABEL[profile.role] : ''}</div>
+              <div className="text-sm font-medium text-white">{profile?.full_name}</div>
+              <div className="text-xs text-white/70">{profile ? ROLE_LABEL[profile.role] : ''}</div>
             </div>
-            <button onClick={() => signOut().then(() => navigate('/login'))} className="rounded-lg p-1.5 text-muted hover:bg-canvas" title="Sign out" aria-label="Sign out">
+            <button onClick={() => signOut().then(() => navigate('/login'))} className="rounded-lg p-1.5 text-white/85 hover:bg-white/10" title="Sign out" aria-label="Sign out">
               <LogOut className="h-4 w-4" />
             </button>
           </div>
@@ -176,10 +176,12 @@ export function Layout({ children }: { children: ReactNode }) {
 
 function Brand() {
   return (
-    <div className="px-4 py-4">
-      <div className="flex items-center rounded-lg bg-white px-3 py-2">
-        <BrandLogo className="h-8" />
+    <div className="px-3 pb-1 pt-3 text-center">
+      <div className="flex items-center justify-center rounded-lg bg-white px-3 py-1.5">
+        <BrandLogo className="h-7" />
       </div>
+      <img src="/insights/truck.png" alt="" className="mx-auto mt-2 h-9 w-auto" />
+      <div className="font-serif text-[13px] font-semibold leading-tight text-white">Logistics Control Tower</div>
     </div>
   );
 }
@@ -188,8 +190,8 @@ function SidebarFooter() {
   const { profile } = useAuth();
   if (!profile) return null;
   return (
-    <div className="flex items-center gap-2.5 border-t border-marigold/40 px-4 py-3">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-marigold text-xs font-semibold text-aubergine">
+    <div className="flex items-center gap-2.5 border-t border-white/25 px-4 py-3">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#48A7FF] text-xs font-semibold text-[#032061]">
         {profile.full_name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
       </div>
       <div className="min-w-0 leading-tight">

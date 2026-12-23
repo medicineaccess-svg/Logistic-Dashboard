@@ -27,7 +27,7 @@ interface SaleRow {
   synced_at: string;
 }
 
-const MARIGOLD = '#EAAA00';
+const MARIGOLD = '#48A7FF'; // report KPI blue (name kept so chart code is unchanged)
 const NO_MONTH = '__none__';
 const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' });
 const inrFmt = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });

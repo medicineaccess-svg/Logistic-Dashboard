@@ -4,29 +4,29 @@
 
 /* Ikris Pharma Network design tokens (RGB triplets) */
 :root {
-  --canvas: 221 227 232;   /* #DDE3E8 ice silver */
-  --navy: 58 15 52;        /* #3A0F34 deep aubergine (primary) */
-  --navy-900: 42 10 37;
-  --aubergine: 58 15 52;   /* #3A0F34 sidebar */
-  --marigold: 234 170 0;   /* #EAAA00 accent */
-  --blue: 66 107 154;      /* #426B9A refined blue */
-  --blue-700: 52 86 126;
-  --blue-100: 213 226 240;
-  --pale-blue: 234 241 248;/* #EAF1F8 */
+  --canvas: 244 247 252;   /* #F4F7FC report canvas (Power BI theme) */
+  --navy: 16 32 107;       /* #10206B report title navy (primary) */
+  --navy-900: 3 32 97;
+  --aubergine: 3 32 97;    /* #032061 report sidebar navy */
+  --marigold: 72 167 255;  /* #48A7FF report KPI blue (accent) */
+  --blue: 17 141 255;      /* #118DFF Power BI blue */
+  --blue-700: 11 111 214;
+  --blue-100: 191 223 255;
+  --pale-blue: 232 243 255;/* #E8F3FF */
   --sage: 123 154 139;     /* #7B9A8B */
   --pale-sage: 237 244 239;/* #EDF4EF */
   --ink: 37 52 73;         /* #253449 */
   --muted: 117 129 149;    /* #758195 */
-  --line: 228 233 240;     /* #E4E9F0 */
+  --line: 213 219 230;     /* #D5DBE6 report tile border */
   --mist: 250 251 253;     /* #FAFBFD */
-  --ok: 67 134 107;        /* #43866B */
+  --ok: 46 160 67;         /* #2EA043 */
   --warn: 185 135 61;      /* #B9873D */
-  --err: 185 94 101;       /* #B95E65 */
-  --info: 84 126 167;      /* #547EA7 */
+  --err: 211 47 47;        /* #D32F2F report red */
+  --info: 17 141 255;      /* #118DFF */
 }
 
 html { -webkit-font-smoothing: antialiased; }
-body { @apply bg-canvas text-ink; font-feature-settings: 'cv11', 'ss01'; }
+body { @apply bg-canvas text-ink; font-feature-settings: 'cv11', 'ss01'; font-family: 'DIN Alternate', 'Segoe UI', Inter, ui-sans-serif, system-ui, sans-serif; }
 .tnum { font-variant-numeric: tabular-nums; }
 table.data { @apply w-full text-left text-[13px]; }
 table.data th { @apply sticky top-0 whitespace-nowrap border-b border-line bg-mist px-3 py-2.5 text-xs font-medium text-muted; }
@@ -35,7 +35,7 @@ table.data tbody tr { @apply transition-colors duration-150; }
 table.data tbody tr:hover { @apply bg-navy-50/50; }
 
 /* Toasts: solid colour, white text (success = green, error = red) */
-.Toastify__toast { font-family: inherit; font-size: 0.8125rem; font-weight: 500; color: #fff !important; background: rgb(var(--navy)); border: 0; box-shadow: 0 6px 20px rgba(58,15,52,0.22); border-radius: 10px; }
+.Toastify__toast { font-family: inherit; font-size: 0.8125rem; font-weight: 500; color: #fff !important; background: rgb(var(--navy)); border: 0; box-shadow: 0 6px 20px rgba(3,32,97,0.22); border-radius: 10px; }
 .Toastify__toast--success { background: #2E7D4F !important; color: #fff; }
 .Toastify__toast--error { background: #C62828 !important; color: #fff; }
 .Toastify__toast--info, .Toastify__toast--default { background: rgb(var(--navy)) !important; color: #fff; }

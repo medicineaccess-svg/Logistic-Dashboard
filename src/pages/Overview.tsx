@@ -9,14 +9,15 @@ import { monthStartISO } from '../lib/format';
 import { Button, Card, DeptBadge, Empty, Kpi, PageHeader, Skeleton, StageBadge } from '../components/ui';
 
 export const CHART = {
-  blue: '#5B2352',
-  navy: '#3A0F34',
-  sage: '#7B9A8B',
-  pale: '#C9D8EA',
-  amber: '#EAAA00',
-  red: '#B95E65',
-  grid: '#E4E9F0',
-  text: '#758195',
+  // Power BI report palette
+  blue: '#118DFF',
+  navy: '#12239E',
+  sage: '#48A7FF',
+  pale: '#BFDFFF',
+  amber: '#E66C37',
+  red: '#E81123',
+  grid: '#E6E6E6',
+  text: '#605E5C',
 };
 
 const axisTick = { fill: CHART.text, fontSize: 11 };

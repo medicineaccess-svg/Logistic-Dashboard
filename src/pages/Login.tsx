@@ -42,8 +42,8 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas p-6">
-      <form onSubmit={submit} className="w-full max-w-[400px] animate-rise space-y-4 rounded-2xl border border-line bg-white p-8 shadow-soft">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas bg-cover bg-right-top p-6" style={{ backgroundImage: 'url(/insights/bg-home.jpg)' }}>
+      <form onSubmit={submit} className="w-full max-w-[400px] animate-rise space-y-4 rounded-[14px] border-2 border-line bg-white/95 p-8 shadow-lg">
         <div className="flex justify-center pb-2">
           <BrandLogo className="h-12" />
         </div>

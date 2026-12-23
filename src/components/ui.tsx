@@ -31,10 +31,10 @@ export function cx(...c: (string | false | null | undefined)[]) {
 
 export function Card({ children, className, title, action }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={cx('rounded-xl border border-line bg-white shadow-soft', className)}>
+    <section className={cx('rounded-[14px] border-2 border-line bg-white shadow-soft', className)}>
       {(title || action) && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 className="text-[15px] font-semibold text-navy-800">{title}</h2>
+          <h2 className="text-[16px] font-bold text-navy-800">{title}</h2>
           {action}
         </header>
       )}
@@ -52,7 +52,7 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; loading?: boolean }) {
   const styles: Record<BtnVariant, string> = {
-    primary: 'bg-marigold text-aubergine font-semibold hover:brightness-95 border-marigold',
+    primary: 'bg-navy-600 text-white font-semibold hover:bg-navy-700 border-navy-600',
     secondary: 'bg-white text-ink hover:bg-canvas border-line',
     ghost: 'bg-transparent text-muted hover:bg-canvas border-transparent',
     danger: 'bg-white text-err hover:bg-err/5 border-err/40',
@@ -223,19 +223,19 @@ export function Kpi({
   tone?: 'default' | 'alert' | 'warn' | 'good';
   onClick?: () => void;
 }) {
-  const accent = { default: 'text-navy-800', alert: 'text-err', warn: 'text-warn', good: 'text-ok' }[tone];
+  const accent = { default: 'text-marigold', alert: 'text-err', warn: 'text-warn', good: 'text-ok' }[tone];
   const chip = { default: 'bg-navy-50 text-navy-600', alert: 'bg-err/10 text-err', warn: 'bg-warn/10 text-warn', good: 'bg-sage-50 text-sage-500' }[tone];
   const Comp = onClick ? 'button' : 'div';
   return (
     <Comp
       onClick={onClick}
       className={cx(
-        'group animate-rise rounded-xl border border-line bg-white p-4 text-left shadow-soft',
+        'group animate-rise rounded-[14px] border-2 border-line bg-white p-4 text-left shadow-soft',
         onClick && 'transition duration-200 hover:-translate-y-px hover:border-navy-100 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-100',
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="text-[13px] font-medium text-muted">{label}</div>
+        <div className="text-[15px] font-bold leading-tight text-navy-800">{label}</div>
         {Icon && (
           <span className={cx('flex h-8 w-8 items-center justify-center rounded-lg', chip)}>
             <Icon className="h-4 w-4" aria-hidden />
@@ -252,8 +252,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight text-navy-800">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-navy-800">{title}</h1>
+        {subtitle && <p className="mt-1 text-[15px] text-[#3a8ee6]">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
