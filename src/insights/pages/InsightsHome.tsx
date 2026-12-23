@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { AlertTriangle, Landmark, Pill, Users } from 'lucide-react';
 import { useInsights } from '../InsightsLayout';
-import { InsightCard, KpiTile, NoData, Panel, PBI, SectionTitle, axisTick, pct, tooltipStyle } from '../pbi';
+import { ASSET, InsightCard, KpiTile, NoData, Panel, PBI, SectionTitle, axisTick, pct, tooltipStyle } from '../pbi';
 import { countBy, medicineKey } from '../useNppData';
 
 export function InsightsHome() {
-  const { rows } = useInsights();
+  // Home has no slicers (as in the reference report), so it always shows every NPP shipment.
+  const { all: rows } = useInsights();
   const navigate = useNavigate();
 
   const m = useMemo(() => {
@@ -18,10 +18,10 @@ export function InsightsHome() {
     const onHold = open.filter((r) => r.is_on_hold);
 
     const status = [
-      { name: 'Delivered', value: delivered.length, color: PBI.blue },
-      { name: 'Open – on track', value: open.length - stuck.length - onHold.filter((r) => !r.is_stuck).length, color: PBI.blueDark },
-      { name: 'Stuck', value: stuck.length, color: PBI.red },
-      { name: 'On hold', value: onHold.filter((r) => !r.is_stuck).length, color: PBI.amber },
+      { name: 'Delivered', value: delivered.length, color: '#4DA3F7' },
+      { name: 'Stuck', value: stuck.length, color: '#F2101C' },
+      { name: 'Open', value: open.length - stuck.length - onHold.filter((r) => !r.is_stuck).length, color: '#10206B' },
+      { name: 'On hold', value: onHold.filter((r) => !r.is_stuck).length, color: '#E66C37' },
     ].filter((s) => s.value > 0);
 
     // Deliveries per month, last 6 months
@@ -37,25 +37,25 @@ export function InsightsHome() {
     }
 
     const meds = countBy(rows.filter((r) => r.medicine_name && r.medicine_name !== 'Not recorded'), (r) => medicineKey(r.medicine_name));
-    const owners = countBy(open, (r) => r.owner_name || 'Unassigned');
-    return { open, delivered, stuck, customs, onHold, status, months, topMeds: meds.slice(0, 5), topMed: meds[0], topOwner: owners[0] };
+    const unpaid = rows.filter((r) => r.payment_status === 'Unpaid' || r.payment_status === 'Partial');
+    return { open, delivered, stuck, customs, onHold, status, months, unpaid, topMeds: meds.slice(0, 5), topMed: meds[0] };
   }, [rows]);
 
   const total = rows.length;
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <KpiTile label="Total Shipments" value={total} onClick={() => navigate('/insights/details')} />
-        <KpiTile label="Delivered" value={m.delivered.length} tone="green" />
-        <KpiTile label="Open Shipments" value={m.open.length} tone="blue" />
-        <KpiTile label="Stuck Shipments" value={m.stuck.length} tone="red" onClick={() => navigate('/shipments?view=stuck')} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5 lg:mr-[22%]">
+        <KpiTile label="Total Orders" value={total} onClick={() => navigate('/insights/details')} />
+        <KpiTile label="Delivered" value={m.delivered.length} tone="blue" />
+        <KpiTile label="Open Orders" value={m.open.length} tone="red" />
+        <KpiTile label="Stuck Orders" value={m.stuck.length} tone="red" onClick={() => navigate('/shipments?view=stuck')} />
         <KpiTile label="In Customs" value={m.customs.length} tone="red" onClick={() => navigate('/shipments?stage=In%20customs')} />
       </div>
 
       <SectionTitle>Performance Snapshot</SectionTitle>
       <div className="grid gap-3 lg:grid-cols-3">
-        <Panel title="Shipments by Status">
+        <Panel title="Total Orders by Status">
           <div className="h-60">
             {total === 0 ? <NoData>No shipments match the filters.</NoData> : (
               <ResponsiveContainer>
@@ -72,7 +72,7 @@ export function InsightsHome() {
           </div>
         </Panel>
 
-        <Panel title="Deliveries by Month" note="Counts shipments with a recorded delivery date.">
+        <Panel title="Total Deliveries by Month" note="Counts shipments with a recorded delivery date.">
           <div className="h-60">
             <ResponsiveContainer>
               <LineChart data={m.months} margin={{ top: 18, right: 16, left: -14, bottom: 0 }}>
@@ -88,7 +88,7 @@ export function InsightsHome() {
           </div>
         </Panel>
 
-        <Panel title="Top 5 Medicines by Shipments">
+        <Panel title="Top 5 Medicine by Orders">
           <div className="h-60">
             {m.topMeds.length === 0 ? <NoData>No medicines recorded.</NoData> : (
               <ResponsiveContainer>
@@ -109,18 +109,17 @@ export function InsightsHome() {
 
       <SectionTitle>Quick Insights</SectionTitle>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <InsightCard title="Stuck Rate" icon={AlertTriangle} iconClass="text-[#E53935]">
-          <b>{pct(m.stuck.length, m.open.length, 0)}</b> of open shipments have had no update for 5+ days or sat in customs over 7 days
-          {m.stuck.length > 0 ? ' — action needed today.' : '.'}
+        <InsightCard title="High Stuck Rate" icon={ASSET.alertRed}>
+          {pct(m.stuck.length, m.open.length, 0)} of open shipments stuck{m.stuck.length > 0 ? ' – immediate action needed' : ''}
         </InsightCard>
-        <InsightCard title="Busiest Owner" icon={Users} iconClass="text-[#1E88E5]">
-          {m.topOwner ? <><b>{m.topOwner.name}</b> is handling {m.topOwner.value} of {m.open.length} open shipments ({pct(m.topOwner.value, m.open.length, 0)}).</> : 'No open shipments.'}
+        <InsightCard title="Payment Watch" icon={ASSET.money}>
+          {m.unpaid.length} shipment{m.unpaid.length === 1 ? ' is' : 's are'} unpaid ({pct(m.unpaid.length, total, 0)} of all orders).
         </InsightCard>
-        <InsightCard title="Top Medicine" icon={Pill} iconClass="text-[#43A047]">
-          {m.topMed ? <><b>{m.topMed.name}</b> accounts for {pct(m.topMed.value, total, 0)} of NPP shipments ({m.topMed.value}).</> : 'No medicines recorded.'}
+        <InsightCard title="Top Medicine" icon={ASSET.bag}>
+          {m.topMed ? <>{m.topMed.name} contributes {pct(m.topMed.value, total, 0)} of total NPP shipments.</> : 'No medicines recorded.'}
         </InsightCard>
-        <InsightCard title="Customs Watch" icon={Landmark} iconClass="text-[#FB8C00]">
-          <b>{m.customs.length}</b> shipment{m.customs.length === 1 ? ' is' : 's are'} in customs; {m.onHold.length} on hold.
+        <InsightCard title="Customs Watch" icon={ASSET.alertYellow}>
+          {m.customs.length} shipment{m.customs.length === 1 ? ' is' : 's are'} in customs; {m.onHold.length} on hold.
         </InsightCard>
       </div>
     </>

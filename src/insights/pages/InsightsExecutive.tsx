@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, ResponsiveContainer, Tooltip, Treemap, XAxis, YAxis } from 'recharts';
 import { useInsights } from '../InsightsLayout';
-import { KpiTile, NoData, Panel, PBI, SERIES, axisTick, pct, tooltipStyle } from '../pbi';
+import { KpiRow, KpiTile, NoData, Panel, PBI, SERIES, axisTick, pct, tooltipStyle } from '../pbi';
 import { countBy, medicineKey } from '../useNppData';
 import { OPEN_STAGES } from '../../lib/constants';
 import { monthStartISO } from '../../lib/format';
@@ -40,13 +40,13 @@ export function InsightsExecutive() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <KpiRow image>
         <KpiTile label="Total Shipments" value={rows.length} tone="navy" />
         <KpiTile label="Open Shipments" value={m.open.length} tone="navy" />
         <KpiTile label="Delivered This Month" value={m.deliveredMonth.length} tone="green" />
         <KpiTile label="Stuck %" value={pct(m.stuck.length, m.open.length, 2)} tone="red" sub={`${m.stuck.length} of ${m.open.length} open`} />
         <KpiTile label="Unpaid Orders" value={m.unpaid.length} tone="amber" onClick={() => navigate('/payments?view=outstanding')} />
-      </div>
+      </KpiRow>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Panel title="Total Shipments by Medicine">

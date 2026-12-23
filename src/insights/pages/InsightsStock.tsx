@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useInsights } from '../InsightsLayout';
-import { KpiTile, NoData, Panel, PBI, axisTick, pct, tooltipStyle } from '../pbi';
+import { KpiRow, KpiTile, NoData, Panel, PBI, axisTick, pct, tooltipStyle } from '../pbi';
 import { fmtDate, todayISO } from '../../lib/format';
 
 export function InsightsStock() {
@@ -25,13 +25,13 @@ export function InsightsStock() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <KpiRow image>
         <KpiTile label="Total Available" value={m.available} tone="blue" />
         <KpiTile label="Reorder Level" value={m.reorder} tone="navy" />
         <KpiTile label="Below Reorder" value={m.low.length} tone="red" />
         <KpiTile label="Stock Risk %" value={pct(m.low.length, stock.length, 1)} tone="red" />
         <KpiTile label="Expiring ≤ 90 days" value={m.expiring.length} tone="amber" />
-      </div>
+      </KpiRow>
 
       {stock.length === 0 ? (
         <Panel title="Stock vs Reorder Level" className="mt-3">

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Circle, Diamond, Triangle } from 'lucide-react';
 import { useInsights } from '../InsightsLayout';
-import { KpiTile, NoData, Panel, PBI, axisTick, pct, tooltipStyle } from '../pbi';
+import { KpiRow, KpiTile, NoData, Panel, PBI, axisTick, pct, tooltipStyle } from '../pbi';
 import { countBy, stuckBucket, type NppRow } from '../useNppData';
 import { OPEN_STAGES, type Stage } from '../../lib/constants';
 
@@ -51,13 +51,13 @@ export function InsightsDelivery() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <KpiRow image>
         <KpiTile label="On-Track %" value={pct(onTrack, m.open.length, 1)} tone="green" sub={`${onTrack} of ${m.open.length} open`} />
         <KpiTile label="Stuck Shipments" value={m.stuck.length} tone="red" />
         <KpiTile label="Avg Days Since Update" value={m.avgAge.toFixed(1)} tone="amber" sub="Open shipments" />
         <KpiTile label="In Customs" value={m.customs.length} tone="red" />
         <KpiTile label="POD Pending" value={m.podPending.length} tone="blue" sub="Delivered, no POD" />
-      </div>
+      </KpiRow>
 
       <div className="mt-3 grid gap-3 xl:grid-cols-5">
         <section className="overflow-x-auto rounded-2xl border-2 border-[#D5DBE6] bg-white p-3 shadow-[0_2px_6px_rgba(11,31,92,0.08)] xl:col-span-3">

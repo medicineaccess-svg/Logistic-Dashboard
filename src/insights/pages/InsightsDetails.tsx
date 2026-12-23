@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useInsights } from '../InsightsLayout';
-import { KpiTile } from '../pbi';
+import { KpiRow, KpiTile } from '../pbi';
 import { fmtDate } from '../../lib/format';
 import { cx } from '../../components/ui';
 
@@ -25,13 +25,13 @@ export function InsightsDetails() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <KpiRow image>
         <KpiTile label="Shipments" value={list.length} />
         <KpiTile label="Open" value={open.length} />
         <KpiTile label="Stuck" value={open.filter((r) => r.is_stuck).length} tone="red" />
         <KpiTile label="Delivered" value={list.length - open.length} tone="green" />
         <KpiTile label="Unpaid" value={list.filter((r) => r.payment_status === 'Unpaid' || r.payment_status === 'Partial').length} tone="red" />
-      </div>
+      </KpiRow>
 
       <section className="mt-3 rounded-2xl border-2 border-[#D5DBE6] bg-white p-3 shadow-[0_2px_6px_rgba(11,31,92,0.08)]">
         <div className="mb-2 flex flex-wrap items-center gap-2">
