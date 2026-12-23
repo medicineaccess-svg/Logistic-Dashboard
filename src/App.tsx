@@ -14,6 +14,12 @@ import { MonthlySales } from './pages/MonthlySales';
 import { Team } from './pages/Team';
 import { Audit } from './pages/Audit';
 import { SettingsPage } from './pages/Settings';
+import { InsightsLayout } from './insights/InsightsLayout';
+import { InsightsHome } from './insights/pages/InsightsHome';
+import { InsightsExecutive } from './insights/pages/InsightsExecutive';
+import { InsightsDelivery } from './insights/pages/InsightsDelivery';
+import { InsightsStock } from './insights/pages/InsightsStock';
+import { InsightsDetails } from './insights/pages/InsightsDetails';
 import type { ReactNode } from 'react';
 
 function Protected({ children, adminOnly }: { children: ReactNode; adminOnly?: boolean }) {
@@ -46,6 +52,14 @@ export function App() {
       <Route path="/team" element={<Protected adminOnly><Team /></Protected>} />
       <Route path="/audit" element={<Protected adminOnly><Audit /></Protected>} />
       <Route path="/settings" element={<Protected adminOnly><SettingsPage /></Protected>} />
+      {/* NPP Insights (Power BI-style preview, read-only) */}
+      <Route path="/insights" element={<RequireAuth><InsightsLayout /></RequireAuth>}>
+        <Route index element={<InsightsHome />} />
+        <Route path="executive" element={<InsightsExecutive />} />
+        <Route path="delivery" element={<InsightsDelivery />} />
+        <Route path="stock" element={<InsightsStock />} />
+        <Route path="details" element={<InsightsDetails />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

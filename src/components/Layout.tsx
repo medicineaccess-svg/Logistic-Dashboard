@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Package,
+  PieChart,
   Plus,
   Search,
   Settings,
@@ -46,6 +47,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const items: NavItem[] = [
     { to: '/', label: 'Overview', icon: LayoutDashboard },
+    { to: '/insights', label: 'NPP Insights (preview)', icon: PieChart, show: canNpp },
     { to: '/shipments', label: isAdmin ? 'All shipments' : 'Shipments', icon: Package },
     { to: '/shipments?dept=NPP', label: 'NPP shipments', icon: Truck, show: isAdmin && canNpp },
     { to: '/shipments?dept=RARE_DISEASE', label: 'Recordati shipments', icon: Truck, show: isAdmin && canRare },
