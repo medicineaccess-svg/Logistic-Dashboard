@@ -11,7 +11,6 @@ import {
   LogOut,
   Menu,
   Package,
-  PieChart,
   Plus,
   Search,
   Settings,
@@ -47,7 +46,6 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const items: NavItem[] = [
     { to: '/', label: 'Overview', icon: LayoutDashboard },
-    { to: '/insights', label: 'NPP Insights (preview)', icon: PieChart, show: canNpp },
     { to: '/shipments', label: isAdmin ? 'All shipments' : 'Shipments', icon: Package },
     { to: '/shipments?dept=NPP', label: 'NPP shipments', icon: Truck, show: isAdmin && canNpp },
     { to: '/shipments?dept=RARE_DISEASE', label: 'Recordati shipments', icon: Truck, show: isAdmin && canRare },
@@ -117,7 +115,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col bg-[#F4F7FC] bg-no-repeat" style={{ backgroundImage: 'url(/insights/bg-page.jpg)', backgroundSize: '100% auto', backgroundPosition: 'right bottom', backgroundAttachment: 'fixed' }}>
+      <div className="flex min-w-0 flex-1 flex-col bg-[#F4F7FC] bg-no-repeat" style={{ backgroundImage: 'url(/theme/bg-page.jpg)', backgroundSize: '100% auto', backgroundPosition: 'right bottom', backgroundAttachment: 'fixed' }}>
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-[#0a2470] px-4 text-white shadow-md">
           <button className="rounded p-1.5 text-white hover:bg-white/10 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
@@ -180,7 +178,7 @@ function Brand() {
       <div className="flex items-center justify-center rounded-lg bg-white px-3 py-1.5">
         <BrandLogo className="h-7" />
       </div>
-      <img src="/insights/truck.png" alt="" className="mx-auto mt-2 h-9 w-auto" />
+      <img src="/theme/truck.png" alt="" className="mx-auto mt-2 h-9 w-auto" />
       <div className="font-serif text-[13px] font-semibold leading-tight text-white">Logistics Control Tower</div>
     </div>
   );
