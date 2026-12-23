@@ -4,7 +4,7 @@ import type { ShipmentOverview, StockItem } from '../lib/types';
 import { useRealtimeRefresh } from '../hooks/useRealtime';
 
 const COLUMNS =
-  'id,shipment_code,patient_name,hospital_name,doctor_name,medicine_name,quantity_text,current_stage,owner_name,payment_status,outstanding_amount,currency,gst_status,is_foc,delivery_date,pod_received,is_on_hold,hold_reason,is_open,is_stuck,stuck_reason,days_since_update,days_in_stage,last_activity_at,created_at,stage_order,awb_number,status_text';
+  'id,shipment_code,patient_name,hospital_name,doctor_name,medicine_name,quantity_text,current_stage,owner_name,payment_status,outstanding_amount,currency,gst_status,is_foc,delivery_date,pod_received,is_on_hold,hold_reason,is_open,is_stuck,stuck_reason,days_since_update,days_in_stage,last_activity_at,created_at,order_placed_date,stage_order,awb_number,status_text';
 
 export type NppRow = Pick<
   ShipmentOverview,
@@ -33,35 +33,31 @@ export type NppRow = Pick<
   | 'days_in_stage'
   | 'last_activity_at'
   | 'created_at'
+  | 'order_placed_date'
   | 'stage_order'
   | 'awb_number'
   | 'status_text'
 >;
 
-export type Period = 'all' | 'month' | '3m' | '6m' | 'year';
 export interface Slicers {
-  period: Period;
+  /** 'All' or a month 'YYYY-MM' of the order date. */
+  orderMonth: string;
   stage: string;
   owner: string;
 }
-export const EMPTY_SLICERS: Slicers = { period: 'all', stage: 'All', owner: 'All' };
+export const EMPTY_SLICERS: Slicers = { orderMonth: 'All', stage: 'All', owner: 'All' };
 
-export const PERIOD_LABEL: Record<Period, string> = {
-  all: 'All',
-  month: 'This month',
-  '3m': 'Last 3 months',
-  '6m': 'Last 6 months',
-  year: 'This year',
-};
+/**
+ * Order date = the date the order was placed when recorded, otherwise the date the shipment was entered
+ * in the Control Tower. (Rows imported from the old sheet carry their import date.)
+ */
+export function orderDate(r: Pick<NppRow, 'order_placed_date' | 'created_at'>): string {
+  return (r.order_placed_date ?? r.created_at ?? '').slice(0, 10);
+}
 
-function periodStart(p: Period): string | null {
-  const now = new Date();
-  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
-  if (p === 'month') return iso(now);
-  if (p === '3m') return iso(new Date(now.getFullYear(), now.getMonth() - 2, 1));
-  if (p === '6m') return iso(new Date(now.getFullYear(), now.getMonth() - 5, 1));
-  if (p === 'year') return `${now.getFullYear()}-01-01`;
-  return null;
+export function monthLabel(ym: string): string {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
 }
 
 /** NPP shipments only (department = 'NPP'), read-only, kept live via Realtime. RLS still applies. */
@@ -88,23 +84,22 @@ export function useNppData(slicers: Slicers) {
   }, [load]);
   useRealtimeRefresh('npp-insights', ['shipments', 'payments', 'medicine_stock'], load);
 
-  const rows = useMemo(() => {
-    const start = periodStart(slicers.period);
-    return all.filter((r) => {
-      if (slicers.stage !== 'All' && r.current_stage !== slicers.stage) return false;
-      if (slicers.owner !== 'All' && (r.owner_name || 'Unassigned') !== slicers.owner) return false;
-      if (start) {
-        // Period = when the shipment was last active (delivery date for delivered ones).
-        const d = (r.delivery_date ?? r.last_activity_at ?? '').slice(0, 10);
-        if (!d || d < start) return false;
-      }
-      return true;
-    });
-  }, [all, slicers]);
+  const rows = useMemo(
+    () =>
+      all.filter((r) => {
+        if (slicers.stage !== 'All' && r.current_stage !== slicers.stage) return false;
+        if (slicers.owner !== 'All' && (r.owner_name || 'Unassigned') !== slicers.owner) return false;
+        if (slicers.orderMonth !== 'All' && orderDate(r).slice(0, 7) !== slicers.orderMonth) return false;
+        return true;
+      }),
+    [all, slicers],
+  );
 
   const owners = useMemo(() => [...new Set(all.map((r) => r.owner_name || 'Unassigned'))].sort(), [all]);
 
-  return { rows, all, stock, owners, loading, error, reload: load };
+  const orderMonths = useMemo(() => [...new Set(all.map((r) => orderDate(r).slice(0, 7)).filter(Boolean))].sort().reverse(), [all]);
+
+  return { rows, all, stock, owners, orderMonths, loading, error, reload: load };
 }
 
 /** Normalise free-text medicine names so "Trodelvy" and "trodelvy" group together. */

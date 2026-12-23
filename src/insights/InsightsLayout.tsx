@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { AccessDenied } from '../pages/AccessDenied';
 import { STAGES } from '../lib/constants';
 import { cx, FullPageSpinner } from '../components/ui';
-import { EMPTY_SLICERS, PERIOD_LABEL, useNppData, type Period, type Slicers } from './useNppData';
+import { EMPTY_SLICERS, monthLabel, useNppData, type Slicers } from './useNppData';
 import { ASSET, PBI_FONT } from './pbi';
 
 type Ctx = ReturnType<typeof useNppData> & { slicers: Slicers };
@@ -84,8 +84,8 @@ export function InsightsLayout() {
 
   const slicerBar = (
     <div className="flex flex-wrap gap-2">
-      <Slicer label="Last Update" value={slicers.period} onChange={(v) => setSlicers((s) => ({ ...s, period: v as Period }))}
-        options={(Object.keys(PERIOD_LABEL) as Period[]).map((k) => ({ value: k, label: PERIOD_LABEL[k] }))} />
+      <Slicer label="Order Date" value={slicers.orderMonth} onChange={(v) => setSlicers((s) => ({ ...s, orderMonth: v }))}
+        options={[{ value: 'All', label: 'All' }, ...data.orderMonths.map((mo) => ({ value: mo, label: monthLabel(mo) }))]} />
       <Slicer label="Stage" value={slicers.stage} onChange={(v) => setSlicers((s) => ({ ...s, stage: v }))}
         options={[{ value: 'All', label: 'All' }, ...STAGES.map((s) => ({ value: s, label: s }))]} />
       <Slicer label="Owner" value={slicers.owner} onChange={(v) => setSlicers((s) => ({ ...s, owner: v }))}
@@ -100,7 +100,8 @@ export function InsightsLayout() {
       className="flex min-h-screen bg-[#F4F7FC] bg-no-repeat"
       style={{
         fontFamily: PBI_FONT,
-        backgroundImage: `url(${isHome ? ASSET.bgHome : ASSET.bgPage})`,
+        // Home draws its own pinned background (see InsightsHome); report pages use the map/waves image.
+        backgroundImage: isHome ? undefined : `url(${ASSET.bgPage})`,
         backgroundSize: 'calc(100% - 150px) auto',
         backgroundPosition: 'right top',
         backgroundAttachment: 'fixed',
@@ -119,15 +120,9 @@ export function InsightsLayout() {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         {isHome ? (
-          <header className="flex items-start gap-2 px-2 pt-1">
-            <button className="mt-2 rounded p-1.5 text-[#10206B] lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
-            <div>
-              <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-[#10206B] sm:text-[36px]">NPP Supply Chain Logistics Analysis</h1>
-              <p className="text-[17px] text-[#3a8ee6] sm:text-[23px]">End-to-End NPP Shipment Performance Dashboard</p>
-            </div>
-          </header>
+          <button className="absolute left-2 top-2 z-20 rounded bg-white/80 p-1.5 text-[#10206B] lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
         ) : (
           <header className="flex flex-wrap items-center gap-3 bg-[#0a2470] px-3 py-1.5">
             <button className="rounded p-1.5 text-white lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
@@ -138,7 +133,7 @@ export function InsightsLayout() {
           </header>
         )}
 
-        <main className="flex-1 px-2 pb-4 pt-2 sm:px-3">
+        <main className={cx('flex-1', isHome ? 'p-0' : 'px-2 pb-4 pt-2 sm:px-3')}>
           {data.loading ? (
             <FullPageSpinner />
           ) : data.error ? (

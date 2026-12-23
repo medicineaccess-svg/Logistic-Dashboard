@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useInsights } from '../InsightsLayout';
+import { orderDate } from '../useNppData';
 import { KpiRow, KpiTile } from '../pbi';
 import { fmtDate } from '../../lib/format';
 import { cx } from '../../components/ui';
@@ -49,7 +50,7 @@ export function InsightsDetails() {
           <table className="w-full min-w-[1100px] text-[13px]">
             <thead className="sticky top-0 z-10 bg-white">
               <tr className="border-b-2 border-[#1E88E5] text-left text-[#13216B]">
-                {['Shipment ID', 'Stage', 'Patient', 'Hospital', 'Medicine', 'Qty', 'Owner', 'Payment', 'GST', 'Delivery date', 'Days since update', 'Alert'].map((h) => (
+                {['Shipment ID', 'Order date', 'Stage', 'Patient', 'Hospital', 'Medicine', 'Qty', 'Owner', 'Payment', 'GST', 'Delivery date', 'Days since update', 'Alert'].map((h) => (
                   <th key={h} className="whitespace-nowrap border-r border-[#E3E8F2] px-2 py-1.5 font-bold last:border-r-0">{h}</th>
                 ))}
               </tr>
@@ -58,6 +59,7 @@ export function InsightsDetails() {
               {list.map((r, i) => (
                 <tr key={r.id} onClick={() => navigate(`/shipments/${r.shipment_code}`)} className={cx('cursor-pointer whitespace-nowrap hover:bg-[#E3F2FD]', i % 2 ? 'bg-[#F7F9FC]' : '')}>
                   <td className="whitespace-nowrap border-r border-[#E3E8F2] px-2 py-1 font-mono font-semibold text-[#13216B]">{r.shipment_code}</td>
+                  <td className="whitespace-nowrap border-r border-[#E3E8F2] px-2 py-1">{fmtDate(orderDate(r))}</td>
                   <td className="whitespace-nowrap border-r border-[#E3E8F2] px-2 py-1">{r.current_stage}</td>
                   <td className="border-r border-[#E3E8F2] px-2 py-1">{r.patient_name ?? '—'}</td>
                   <td className="border-r border-[#E3E8F2] px-2 py-1">{r.hospital_name ?? '—'}</td>
@@ -72,11 +74,11 @@ export function InsightsDetails() {
                 </tr>
               ))}
               {list.length === 0 && (
-                <tr><td colSpan={12} className="px-2 py-8 text-center text-[#5B6478]">No shipments match.</td></tr>
+                <tr><td colSpan={13} className="px-2 py-8 text-center text-[#5B6478]">No shipments match.</td></tr>
               )}
             </tbody>
             <tfoot className="sticky bottom-0 bg-[#E8ECF3] font-bold">
-              <tr><td className="px-2 py-1.5">Total</td><td colSpan={11} className="px-2 py-1.5">{list.length} shipments · {open.length} open</td></tr>
+              <tr><td className="px-2 py-1.5">Total</td><td colSpan={12} className="px-2 py-1.5">{list.length} shipments · {open.length} open</td></tr>
             </tfoot>
           </table>
         </div>
