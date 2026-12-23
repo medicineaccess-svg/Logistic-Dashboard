@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Download, Filter, Pause, Plus, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -26,6 +26,7 @@ const VIEWS: Record<string, { title: string; subtitle: string }> = {
 
 const COLUMNS = [
   { key: 'department', label: 'Dept' },
+  { key: 'order_date', label: 'Order date' },
   { key: 'patient', label: 'Patient' },
   { key: 'hospital', label: 'Hospital' },
   { key: 'medicine', label: 'Medicine' },
@@ -63,6 +64,7 @@ export function Shipments() {
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [owners, setOwners] = useState<string[]>([]);
+  const [months, setMonths] = useState<string[]>([]);
   const [showCols, setShowCols] = useState(false);
   const [hidden, setHidden] = useState<ColKey[]>(() => {
     try {
@@ -78,6 +80,7 @@ export function Shipments() {
   const stage = params.get('stage') ?? '';
   const owner = params.get('owner') ?? '';
   const pay = params.get('pay') ?? '';
+  const om = /^\d{4}-\d{2}$/.test(params.get('om') ?? '') ? params.get('om')! : '';
   const deptParam = params.get('dept') ?? '';
   const from = params.get('from') ?? '';
   const to = params.get('to') ?? '';
@@ -108,6 +111,13 @@ export function Shipments() {
       if (pay) query = query.eq('payment_status', pay);
       if (from) query = query.gte('last_activity_at', from);
       if (to) query = query.lte('last_activity_at', `${to}T23:59:59`);
+      if (om) {
+        // Order date = order placed date, or the date the shipment was entered when none is recorded.
+        const [y, mo] = om.split('-').map(Number);
+        const start = `${om}-01`;
+        const end = `${mo === 12 ? y + 1 : y}-${String(mo === 12 ? 1 : mo + 1).padStart(2, '0')}-01`;
+        query = query.or(`and(order_placed_date.gte.${start},order_placed_date.lt.${end}),and(order_placed_date.is.null,created_at.gte.${start},created_at.lt.${end})`);
+      }
       const term = safeTerm(q);
       if (term) {
         const like = `%${term}%`;
@@ -141,7 +151,7 @@ export function Shipments() {
       query = query.order(col, { ascending: dir === 'asc' }).order('shipment_code', { ascending: true });
       return query;
     },
-    [archived, dept, stage, owner, pay, from, to, q, view, sort, dir],
+    [archived, dept, stage, owner, pay, om, from, to, q, view, sort, dir],
   );
 
   const load = useCallback(async () => {
@@ -159,11 +169,12 @@ export function Shipments() {
   }, [load]);
 
   useEffect(() => {
-    let oq = supabase.from('shipments').select('owner_name').not('owner_name', 'is', null).limit(5000);
+    let oq = supabase.from('shipments').select('owner_name,order_placed_date,created_at').limit(5000);
     if (dept) oq = oq.eq('department', dept);
     oq.then(({ data }) => {
-      const set = new Set(((data as unknown as { owner_name: string }[] | null) ?? []).map((r) => r.owner_name));
-      setOwners([...set].sort());
+      const list = (data as unknown as { owner_name: string | null; order_placed_date: string | null; created_at: string }[] | null) ?? [];
+      setOwners([...new Set(list.map((r) => r.owner_name).filter((o): o is string => !!o))].sort());
+      setMonths([...new Set(list.map((r) => (r.order_placed_date ?? r.created_at ?? '').slice(0, 7)).filter(Boolean))].sort().reverse());
     });
   }, [dept]);
 
@@ -203,7 +214,7 @@ export function Shipments() {
   const deptTitle = dept && scope === 'ALL' ? ` · ${DEPT_LABEL[dept]}` : '';
   const pages = Math.max(1, Math.ceil(count / size));
   const show = (k: ColKey) => !hidden.includes(k);
-  const activeFilters = [stage && `Stage: ${stage}`, owner && `Owner: ${owner === '__none' ? 'Unassigned' : owner}`, pay && `Payment: ${pay}`, q && `Search: ${q}`, from && `From ${from}`, to && `To ${to}`].filter(Boolean);
+  const activeFilters = [view !== 'all' && `View: ${meta.title}`, deptParam && `Department: ${DEPT_LABEL[deptParam as 'NPP' | 'RARE_DISEASE'] ?? deptParam}`, om && `Order date: ${monthLabel(om)}`, stage && `Stage: ${stage}`, owner && `Owner: ${owner === '__none' ? 'Unassigned' : owner}`, pay && `Payment: ${pay}`, q && `Search: ${q}`, from && `From ${from}`, to && `To ${to}`].filter(Boolean);
 
   const SortHead = ({ k, label }: { k: string; label: string }) => (
     <button className="inline-flex items-center gap-1 hover:text-ink" onClick={() => set({ sort: k, dir: sort === k && dir === 'desc' ? 'asc' : 'desc' }, false)}>
@@ -228,78 +239,60 @@ export function Shipments() {
       />
 
       <Card>
-        <div className="flex flex-wrap items-end gap-2 border-b border-line p-3">
-          <div className="min-w-[200px] flex-1">
-            <Input
-              placeholder="Search ID, patient, medicine, hospital, AWB, owner…"
-              defaultValue={q}
-              key={q}
-              onKeyDown={(e) => e.key === 'Enter' && set({ q: (e.target as HTMLInputElement).value })}
-              onBlur={(e) => e.target.value !== q && set({ q: e.target.value })}
-              aria-label="Search"
-            />
-          </div>
-          <Select value={view} onChange={(e) => set({ view: e.target.value === 'all' ? null : e.target.value })} className="w-auto" aria-label="View">
-            <option value="all">All</option>
-            <option value="open">Open</option>
-            <option value="stuck">Stuck</option>
-            <option value="permits">Permits & CDEC</option>
-            <option value="delivered_month">Delivered this month</option>
-            <option value="review">Needs review</option>
-            <option value="hold">On hold</option>
-          </Select>
-          {isAdmin && scope === 'ALL' && (
-            <Select value={deptParam} onChange={(e) => set({ dept: e.target.value })} className="w-auto" aria-label="Department">
-              <option value="">All departments</option>
-              <option value="NPP">NPP</option>
-              <option value="RARE_DISEASE">Recordati</option>
-            </Select>
-          )}
-          <Select value={stage} onChange={(e) => set({ stage: e.target.value })} className="w-auto" aria-label="Stage">
-            <option value="">All stages</option>
-            {stageOptions.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </Select>
-          <Select value={owner} onChange={(e) => set({ owner: e.target.value })} className="w-auto max-w-[160px]" aria-label="Owner">
-            <option value="">All owners</option>
-            <option value="__none">Unassigned</option>
-            {owners.map((o) => (
-              <option key={o}>{o}</option>
-            ))}
-          </Select>
-          <Select value={pay} onChange={(e) => set({ pay: e.target.value })} className="w-auto" aria-label="Payment status">
-            <option value="">Any payment</option>
-            {['Unpaid', 'Partial', 'Paid', 'Received', 'FOC', 'Unknown'].map((p) => (
-              <option key={p} value={p}>{p === 'Unknown' ? 'Not recorded' : p}</option>
-            ))}
-          </Select>
-          <details className="relative">
-            <summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm text-ink hover:bg-canvas">
-              <Filter className="h-4 w-4" /> Dates
-            </summary>
-            <div className="absolute right-0 z-20 mt-1 w-64 animate-rise space-y-2 rounded-lg border border-line bg-white p-3 shadow-lg">
-              <label className="block text-xs text-muted">Last update from<Input type="date" value={from} onChange={(e) => set({ from: e.target.value })} /></label>
-              <label className="block text-xs text-muted">to<Input type="date" value={to} onChange={(e) => set({ to: e.target.value })} /></label>
-              {isAdmin && (
-                <label className="flex items-center gap-2 text-xs text-ink">
-                  <input type="checkbox" checked={archived} onChange={(e) => set({ archived: e.target.checked ? '1' : null })} /> Include archived
-                </label>
-              )}
-            </div>
-          </details>
-          <div className="relative">
-            <Button variant="ghost" onClick={() => setShowCols(!showCols)} aria-expanded={showCols}><Columns3 className="h-4 w-4" /> Columns</Button>
-            {showCols && (
-              <div className="absolute right-0 z-20 mt-1 w-48 animate-rise rounded-lg border border-line bg-white p-2 shadow-lg">
-                {COLUMNS.map((c) => (
-                  <label key={c.key} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-canvas">
-                    <input type="checkbox" checked={show(c.key)} onChange={() => setHidden(show(c.key) ? [...hidden, c.key] : hidden.filter((h) => h !== c.key))} />
-                    {c.label}
-                  </label>
-                ))}
+        <div className="space-y-2 border-b border-line p-3">
+          <Input
+            placeholder="Search ID, patient, medicine, hospital, AWB, owner…"
+            defaultValue={q}
+            key={q}
+            onKeyDown={(e) => e.key === 'Enter' && set({ q: (e.target as HTMLInputElement).value })}
+            onBlur={(e) => e.target.value !== q && set({ q: e.target.value })}
+            aria-label="Search"
+          />
+          <div className="flex flex-wrap items-end gap-2">
+            <Slicer label="Order Date" value={om} onChange={(v) => set({ om: v })}>
+              <option value="">All</option>
+              {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+            </Slicer>
+            <Slicer label="Stage" value={stage} onChange={(v) => set({ stage: v })}>
+              <option value="">All</option>
+              {stageOptions.map((st) => <option key={st}>{st}</option>)}
+            </Slicer>
+            <Slicer label="Owner" value={owner} onChange={(v) => set({ owner: v })}>
+              <option value="">All</option>
+              <option value="__none">Unassigned</option>
+              {owners.map((o) => <option key={o}>{o}</option>)}
+            </Slicer>
+            <div className="ml-auto flex items-end gap-2">
+              <details className="relative">
+                <summary className="flex cursor-pointer list-none items-center gap-1 rounded-[9px] border-2 border-[#C9CED8] bg-white px-3 py-1.5 text-sm text-ink hover:bg-canvas">
+                  <Filter className="h-4 w-4" /> Dates
+                </summary>
+                <div className="absolute right-0 z-20 mt-1 w-64 animate-rise space-y-2 rounded-lg border border-line bg-white p-3 shadow-lg">
+                  <label className="block text-xs text-muted">Last update from<Input type="date" value={from} onChange={(e) => set({ from: e.target.value })} /></label>
+                  <label className="block text-xs text-muted">to<Input type="date" value={to} onChange={(e) => set({ to: e.target.value })} /></label>
+                  {isAdmin && (
+                    <label className="flex items-center gap-2 text-xs text-ink">
+                      <input type="checkbox" checked={archived} onChange={(e) => set({ archived: e.target.checked ? '1' : null })} /> Include archived
+                    </label>
+                  )}
+                </div>
+              </details>
+              <div className="relative">
+                <button onClick={() => setShowCols(!showCols)} aria-expanded={showCols} className="flex items-center gap-1 rounded-[9px] border-2 border-[#C9CED8] bg-white px-3 py-1.5 text-sm text-ink hover:bg-canvas">
+                  <Columns3 className="h-4 w-4" /> Columns
+                </button>
+                {showCols && (
+                  <div className="absolute right-0 z-20 mt-1 w-48 animate-rise rounded-lg border border-line bg-white p-2 shadow-lg">
+                    {COLUMNS.map((c) => (
+                      <label key={c.key} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-canvas">
+                        <input type="checkbox" checked={show(c.key)} onChange={() => setHidden(show(c.key) ? [...hidden, c.key] : hidden.filter((h) => h !== c.key))} />
+                        {c.label}
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </div>
 
@@ -308,7 +301,7 @@ export function Shipments() {
             {activeFilters.map((f) => (
               <Badge key={f as string} tone="blue">{f}</Badge>
             ))}
-            <button className="inline-flex items-center gap-1 text-muted hover:text-ink" onClick={() => set({ stage: null, owner: null, pay: null, q: null, from: null, to: null })}>
+            <button className="inline-flex items-center gap-1 text-muted hover:text-ink" onClick={() => set({ view: null, dept: null, om: null, stage: null, owner: null, pay: null, q: null, from: null, to: null })}>
               <X className="h-3 w-3" /> Clear
             </button>
           </div>
@@ -327,6 +320,7 @@ export function Shipments() {
                   <tr>
                     <th><SortHead k="code" label="Shipment" /></th>
                     {show('department') && scope === 'ALL' && <th>Dept</th>}
+                    {show('order_date') && <th>Order date</th>}
                     {show('patient') && <th>Patient</th>}
                     {show('hospital') && <th>Hospital</th>}
                     {show('medicine') && <th><SortHead k="medicine" label="Medicine" /></th>}
@@ -351,6 +345,7 @@ export function Shipments() {
                         </Link>
                       </td>
                       {show('department') && scope === 'ALL' && <td><DeptBadge dept={r.department} /></td>}
+                      {show('order_date') && <td className="tnum whitespace-nowrap text-muted">{fmtDate(r.order_placed_date ?? r.created_at)}</td>}
                       {show('patient') && <td className="max-w-[160px] truncate">{r.patient_name ?? '—'}</td>}
                       {show('hospital') && <td className="max-w-[180px] truncate text-muted">{r.hospital_name ?? '—'}</td>}
                       {show('medicine') && <td className="max-w-[200px] truncate font-medium text-ink">{r.medicine_name}</td>}
@@ -438,3 +433,25 @@ export function Shipments() {
   );
 }
 
+
+function monthLabel(ym: string): string {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+}
+
+/** Power BI–style slicer box: label on top, dropdown below. */
+function Slicer({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
+  return (
+    <label className="block w-[185px] rounded-[9px] border-2 border-[#C9CED8] bg-white px-2 pb-1.5 pt-0.5 text-center">
+      <span className="block text-[14px] text-[#252423]">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded-sm border border-[#C9CED8] bg-white px-1 py-0.5 text-[13px] text-[#605E5C] focus:outline-none"
+        aria-label={label}
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
