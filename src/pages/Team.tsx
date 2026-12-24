@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import type { Profile } from '../lib/types';
@@ -13,6 +14,7 @@ export function Team() {
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<{ p: Profile; role: Role; active: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resetFor, setResetFor] = useState<Profile | null>(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('profiles').select('*').order('full_name');
@@ -36,6 +38,16 @@ export function Team() {
     load();
   };
 
+  const sendReset = async () => {
+    if (!resetFor) return;
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(resetFor.email, { redirectTo: `${window.location.origin}/reset-password` });
+    setBusy(false);
+    if (error) return notify.error(/rate|seconds/i.test(error.message) ? 'Too many reset emails. Wait a minute and try again.' : 'Could not send the reset email. Please retry.');
+    notify.success(`Reset email sent to ${resetFor.email}.`);
+    setResetFor(null);
+  };
+
   return (
     <>
       <PageHeader title="Team" subtitle="Roles decide which department's data each person can see. Changes are audited." />
@@ -45,7 +57,7 @@ export function Team() {
         ) : (
           <table className="data">
             <thead>
-              <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Since</th></tr>
+              <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Since</th><th>Password</th></tr>
             </thead>
             <tbody>
               {rows.map((p) => (
@@ -63,6 +75,13 @@ export function Team() {
                     </button>
                   </td>
                   <td className="tnum text-muted">{fmtDate(p.created_at)}</td>
+                  <td>
+                    {p.id === me?.id ? (
+                      <Link to="/account/password" className="text-xs text-navy-600 hover:underline">Change my password</Link>
+                    ) : (
+                      <button className="text-xs text-navy-600 hover:underline disabled:text-muted" disabled={!p.is_active} onClick={() => setResetFor(p)}>Send reset email</button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -72,6 +91,15 @@ export function Team() {
           New accounts are created by an administrator in Supabase (Authentication → Users → Invite), then given a role here. Public sign-up should stay disabled.
         </p>
       </Card>
+      <ConfirmModal
+        open={!!resetFor}
+        onClose={() => setResetFor(null)}
+        loading={busy}
+        onConfirm={sendReset}
+        confirmLabel="Send reset email"
+        title="Send password reset email?"
+        body={resetFor && <p><b>{resetFor.full_name}</b> will get an email at <b>{resetFor.email}</b> with a link to choose a new password. Their current password keeps working until they change it.</p>}
+      />
       <ConfirmModal
         open={!!pending}
         onClose={() => setPending(null)}
