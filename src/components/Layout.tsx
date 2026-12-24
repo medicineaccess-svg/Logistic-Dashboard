@@ -162,9 +162,11 @@ export function Layout({ children }: { children: ReactNode }) {
               <div className="text-sm font-medium text-white">{profile?.full_name}</div>
               <div className="text-xs text-white/70">{profile ? ROLE_LABEL[profile.role] : ''}</div>
             </div>
-            <button onClick={() => navigate('/account/password')} className="rounded-lg p-1.5 text-white/85 hover:bg-white/10" title="Change password" aria-label="Change password">
-              <KeyRound className="h-4 w-4" />
-            </button>
+            {isAdmin && (
+              <button onClick={() => navigate('/account/password')} className="rounded-lg p-1.5 text-white/85 hover:bg-white/10" title="Change password" aria-label="Change password">
+                <KeyRound className="h-4 w-4" />
+              </button>
+            )}
             <button onClick={() => signOut().then(() => navigate('/login'))} className="rounded-lg p-1.5 text-white/85 hover:bg-white/10" title="Sign out" aria-label="Sign out">
               <LogOut className="h-4 w-4" />
             </button>
@@ -199,7 +201,7 @@ function SidebarFooter() {
       <div className="min-w-0 leading-tight">
         <div className="truncate text-[13px] font-medium text-white">{profile.full_name}</div>
         <div className="truncate text-[11px] text-white/70">{ROLE_LABEL[profile.role]} · {profile.email}</div>
-        <Link to="/account/password" className="text-[11px] text-[#9CCBFF] hover:underline">Change password</Link>
+        {profile.role === 'admin' && <Link to="/account/password" className="text-[11px] text-[#9CCBFF] hover:underline">Change password</Link>}
       </div>
     </div>
   );

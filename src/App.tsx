@@ -40,7 +40,7 @@ export function App() {
       <Route path="/" element={<Protected><Overview /></Protected>} />
       <Route path="/shipments" element={<Protected><Shipments /></Protected>} />
       <Route path="/shipments/:code" element={<Protected><ShipmentDetail /></Protected>} />
-      <Route path="/account/password" element={<Protected><ChangePassword /></Protected>} />
+      <Route path="/account/password" element={<Protected adminOnly><ChangePassword /></Protected>} />
       <Route path="/payments" element={<Protected><Payments /></Protected>} />
       <Route path="/stock" element={<Protected><Stock /></Protected>} />
       <Route path="/reports" element={<Protected><Reports /></Protected>} />
