@@ -15,6 +15,8 @@ import { MonthlySales } from './pages/MonthlySales';
 import { Team } from './pages/Team';
 import { Audit } from './pages/Audit';
 import { SettingsPage } from './pages/Settings';
+import { BdManagement } from './bd/BdManagement';
+import { ManagementReporting } from './bd/ManagementReporting';
 import type { ReactNode } from 'react';
 
 function Protected({ children, adminOnly }: { children: ReactNode; adminOnly?: boolean }) {
@@ -48,6 +50,9 @@ export function App() {
       <Route path="/team" element={<Protected adminOnly><Team /></Protected>} />
       <Route path="/audit" element={<Protected adminOnly><Audit /></Protected>} />
       <Route path="/settings" element={<Protected adminOnly><SettingsPage /></Protected>} />
+      {/* BD Management + Management Reporting (schema bd, admin only) */}
+      <Route path="/bd/*" element={<Protected adminOnly><BdManagement /></Protected>} />
+      <Route path="/management/*" element={<Protected adminOnly><ManagementReporting /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
