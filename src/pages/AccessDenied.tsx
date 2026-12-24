@@ -11,7 +11,7 @@ export function AccessDenied({ message }: { message?: string }) {
       <p className="mt-1 text-sm text-slate-600">{message ?? 'Your role does not have access to this page.'}</p>
       <div className="mt-5 flex justify-center gap-2">
         <Button onClick={() => window.history.back()}>Go back</Button>
-        {session && <Button onClick={() => signOut()}>Sign out</Button>}
+        {session && <Button onClick={() => signOut().finally(() => window.location.assign('/login'))}>Sign out</Button>}
       </div>
     </div>
   );

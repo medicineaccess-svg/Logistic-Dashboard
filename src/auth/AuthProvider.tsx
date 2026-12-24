@@ -85,7 +85,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
       signOut: async () => {
-        await supabase.auth.signOut();
+        // Always end the session in this browser, even if the server call fails (network, expired token).
+        try {
+          const { error } = await supabase.auth.signOut();
+          if (error) await supabase.auth.signOut({ scope: 'local' });
+        } catch {
+          await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        }
+        try {
+          Object.keys(localStorage).filter((k) => k.startsWith('sb-') && k.endsWith('-auth-token')).forEach((k) => localStorage.removeItem(k));
+        } catch {
+          /* ignore */
+        }
+        setSession(null);
         setProfile(null);
       },
       refreshProfile: () => loadProfile(session?.user.id),
