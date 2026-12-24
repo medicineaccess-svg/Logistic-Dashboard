@@ -476,15 +476,22 @@ function Settings({ data, reload }: { data: BdSnapshot; reload: () => void }) {
   const [mode, setMode] = useState(s.whatsapp_mode);
   const [testNo, setTestNo] = useState(s.test_whatsapp_number ?? '');
   const [sheet, setSheet] = useState(s.sheet_url ?? '');
+  const [phoneId, setPhoneId] = useState(s.wa_phone_number_id ?? '');
+  const [integ, setInteg] = useState(s.wa_integration ?? 'whatsapp');
+  const [sendMode, setSendMode] = useState<'text' | 'template'>(s.wa_send_mode ?? 'text');
+  const [tpl, setTpl] = useState(s.wa_template_name ?? '');
+  const [tplLang, setTplLang] = useState(s.wa_template_lang ?? 'en');
   const [busy, setBusy] = useState(false);
   const mgmtNames = mgmt.split(',').map((x) => x.trim().toUpperCase()).filter(Boolean).map((id) => data.employees.find((e) => e.employee_id === id)?.full_name ?? `${id} (not found)`);
   const save = async () => {
     const w = Number(warn), c = Number(crit);
     if (!(w >= 1 && c > w)) return notify.error('Critical days must be more than warning days (both at least 1).');
+    if (phoneId && !/^[0-9]{6,25}$/.test(phoneId.trim())) return notify.error('WhatsApp phone number ID must be digits only (from Meta → WhatsApp → API setup).');
+    if (sendMode === 'template' && !tpl.trim()) return notify.error('Enter the approved template name, or use text mode.');
     if (sheet && !/^https:\/\/docs\.google\.com\/spreadsheets\//.test(sheet.trim())) return notify.error('The Google Sheet link must start with https://docs.google.com/spreadsheets/');
     setBusy(true);
     try {
-      await bdApi.saveSettings({ warn_days: w, critical_days: c, management_employee_ids: mgmt.split(',').map((x) => x.trim()).filter(Boolean), whatsapp_mode: mode, test_whatsapp_number: testNo || null, sheet_url: sheet.trim() || null });
+      await bdApi.saveSettings({ warn_days: w, critical_days: c, management_employee_ids: mgmt.split(',').map((x) => x.trim()).filter(Boolean), whatsapp_mode: mode, test_whatsapp_number: testNo || null, sheet_url: sheet.trim() || null, wa_phone_number_id: phoneId.trim() || null, wa_integration: integ.trim() || 'whatsapp', wa_send_mode: sendMode, wa_template_name: tpl.trim() || null, wa_template_lang: tplLang.trim() || 'en' });
       notify.success('Settings saved.');
       reload();
     } catch (e) {
@@ -506,7 +513,16 @@ function Settings({ data, reload }: { data: BdSnapshot; reload: () => void }) {
             <option value="live" disabled>Live – send to BD numbers (needs chatbot API)</option>
           </Select>
         </Field>
-        <Field label="Test WhatsApp number" hint="Used only in 'Test number' mode, once the chatbot API is connected."><Input value={testNo} onChange={(e) => setTestNo(e.target.value)} placeholder="+919XXXXXXXXX" /></Field>
+        <Field label="Test WhatsApp number" hint="Test number mode: only NPP stage-change messages are really sent, all to this number (max 20 per hour). Delay alerts stay dry run."><Input value={testNo} onChange={(e) => setTestNo(e.target.value)} placeholder="+919XXXXXXXXX" /></Field>
+        <Field label="WhatsApp phone number ID (Meta)" hint="Meta → WhatsApp → API setup → Phone number ID. Not a secret."><Input value={phoneId} onChange={(e) => setPhoneId(e.target.value)} placeholder="1234567890…" /></Field>
+        <Field label="Chatbot integration name" hint="Name of the WhatsApp integration in the Ikris chatbot API Integration Center."><Input value={integ} onChange={(e) => setInteg(e.target.value)} /></Field>
+        <Field label="Message type" hint="Text works only within 24 h after the test number messages the business number. Template works any time.">
+          <Select value={sendMode} onChange={(e) => setSendMode(e.target.value as 'text' | 'template')}>
+            <option value="text">Text (24-hour window)</option>
+            <option value="template">Approved template</option>
+          </Select>
+        </Field>
+        <Field label="Template name / language" hint="Only for template mode."><div className="flex gap-2"><Input value={tpl} onChange={(e) => setTpl(e.target.value)} placeholder="order_status_update" /><Input className="w-20" value={tplLang} onChange={(e) => setTplLang(e.target.value)} /></div></Field>
         <Field label="Reporting Google Sheet link" className="sm:col-span-2" hint="Shown as 'Open Google Sheet'. Automatic writing needs a Google service account (not set up yet)."><Input value={sheet} onChange={(e) => setSheet(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" /></Field>
         <div className="rounded-lg bg-mist p-3 text-xs text-muted sm:col-span-2">
           Schedule (Asia/Kolkata): EOD report {s.eod_time} IST, {s.working_days} (no Saturday/Sunday) · live refresh every 15 min · delay check hourly.

@@ -166,6 +166,12 @@ export interface BdSettings {
   test_whatsapp_number: string | null;
   sheet_url: string | null;
   last_refresh_at: string | null;
+  wa_phone_number_id?: string | null;
+  wa_integration?: string;
+  wa_send_mode?: 'text' | 'template';
+  wa_template_name?: string | null;
+  wa_template_lang?: string;
+  test_hourly_cap?: number;
 }
 
 export interface BdSnapshot {
