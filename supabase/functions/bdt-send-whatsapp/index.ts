@@ -20,12 +20,12 @@ async function rpc(fn: string, args: Record<string, unknown>) {
   return text ? JSON.parse(text) : null;
 }
 
-interface Item { id: number; recipient_whatsapp: string; message: string; attempts: number }
+interface Item { id: number; recipient_whatsapp: string; message: string; attempts: number; tpl: { idempotency_key: string; variables: string[] } | null }
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "method not allowed" }, 405);
   const token = req.headers.get("x-sender-token") ?? "";
-  let claim: { mode: string; api_url: string; integration: string; phone_number_id: string | null; send_mode: string; template: string | null; lang: string; items: Item[] };
+  let claim: { mode: string; api_url: string; integration: string; template_integration: string; phone_number_id: string | null; send_mode: string; template: string | null; lang: string; items: Item[] };
   try {
     claim = await rpc("bdt_claim_notifications", { p_token: token, p_limit: 10 });
   } catch (e) {
@@ -40,27 +40,40 @@ Deno.serve(async (req) => {
     let ok = false, providerId: string | null = null, error: string | null = null;
     try {
       if (!CHATBOT_KEY) throw new Error("IKRIS_CHATBOT_KEY secret is not set");
-      if (!claim.phone_number_id) throw new Error("WhatsApp phone number ID is not set in Automation Settings");
       const to = it.recipient_whatsapp.replace(/[^0-9]/g, "");
-      const wa = claim.send_mode === "template" && claim.template
-        ? { messaging_product: "whatsapp", to, type: "template", template: { name: claim.template, language: { code: claim.lang || "en" } } }
-        : { messaging_product: "whatsapp", recipient_type: "individual", to, type: "text", text: { preview_url: false, body: it.message.slice(0, 4000) } };
+      const useTemplate = claim.send_mode === "template" && !!claim.template && !!it.tpl;
+      let payload: Record<string, unknown>;
+      if (useTemplate) {
+        // Chatbot template API: wa_templates_send + approved template with 11 variables.
+        payload = { action: "request", integration: claim.template_integration || "wa_templates_send", to, template: claim.template,
+          language: claim.lang || "en", variables: it.tpl!.variables, idempotency_key: it.tpl!.idempotency_key };
+      } else {
+        // Plain text (works only inside the 24-hour window) through the WhatsApp Cloud API integration.
+        if (!claim.phone_number_id) throw new Error("WhatsApp phone number ID is not set in Automation Settings");
+        const wa = { messaging_product: "whatsapp", recipient_type: "individual", to, type: "text", text: { preview_url: false, body: it.message.slice(0, 4000) } };
+        payload = { action: "request", integration: claim.integration, method: "POST", path: `/${claim.phone_number_id}/messages`, body: wa };
+      }
       const r = await fetch(claim.api_url, {
         method: "POST",
         headers: { "x-ikris-key": CHATBOT_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "request", integration: claim.integration, method: "POST", path: `/${claim.phone_number_id}/messages`, body: wa }),
+        body: JSON.stringify(payload),
       });
       const text = await r.text();
-      let out: { status?: number; body?: unknown } = {};
+      let out: { status?: number; body?: unknown; ok?: boolean } = {};
       try { out = JSON.parse(text); } catch { /* not JSON */ }
-      const inner = (typeof out.body === "string" ? (() => { try { return JSON.parse(out.body as string); } catch { return out.body; } })() : out.body) as
-        { messages?: { id: string }[]; error?: { message?: string; code?: number } } | undefined;
-      const st = out.status ?? r.status;
-      if (r.ok && st >= 200 && st < 300 && inner?.messages?.[0]?.id) {
+      const raw = out.body === undefined ? out : out.body;
+      const inner = (typeof raw === "string" ? (() => { try { return JSON.parse(raw as string); } catch { return raw; } })() : raw) as
+        { messages?: { id: string }[]; id?: string; message_id?: string; wamid?: string; error?: { message?: string; code?: number } | string } | undefined;
+      const st = typeof out.status === "number" ? out.status : r.status;
+      const pid = inner?.messages?.[0]?.id ?? inner?.message_id ?? inner?.wamid ?? inner?.id ?? null;
+      const ierr = inner?.error;
+      if (r.ok && st >= 200 && st < 300 && !ierr && out.ok !== false && (pid || useTemplate)) {
         ok = true;
-        providerId = inner.messages[0].id;
+        providerId = pid ? String(pid) : null;
       } else {
-        error = inner?.error?.message ? `WhatsApp: ${inner.error.message}${inner.error.code ? ` (code ${inner.error.code})` : ""}` : `Chatbot API HTTP ${r.status}/${st}: ${text.slice(0, 200)}`;
+        const em = typeof ierr === "string" ? ierr : ierr?.message;
+        const code = typeof ierr === "object" && ierr?.code ? ` (code ${ierr.code})` : "";
+        error = em ? `WhatsApp: ${em}${code}` : `Chatbot API HTTP ${r.status}/${st}: ${text.slice(0, 200)}`;
       }
     } catch (e) {
       error = String((e as Error).message ?? e).slice(0, 300);

@@ -146,3 +146,12 @@ select cron.schedule('bdt-send-whatsapp','* * * * *', $c$
     body := '{}'::jsonb)
   where exists (select 1 from bd_test.notifications where status='pending' and coalesce(next_attempt_at, now()) <= now())
 $c$);
+
+-- v2: chatbot template API (integration wa_templates_send, template logistics_order_status_update, 11 variables:
+-- BD name, Patient, Order ID, Medicine, Program, Previous status, New status, Updated by, Updated at, Remarks, Next action;
+-- idempotency_key = <order code>-<new status>). bdt_claim_notifications now returns item.tpl for status_change rows.
+alter table bd_test.settings add column if not exists wa_template_integration text not null default 'wa_templates_send';
+alter table bd_test.notifications drop constraint if exists notifications_kind_check;
+alter table bd_test.notifications add constraint notifications_kind_check check (kind in ('status_change','delay_critical','assignment','daily_summary'));
+update bd_test.settings set wa_send_mode='template', wa_template_name='logistics_order_status_update', wa_template_lang='en' where id=1;
+-- (function body of bdt_claim_notifications v2 applied directly; see pg_get_functiondef)
