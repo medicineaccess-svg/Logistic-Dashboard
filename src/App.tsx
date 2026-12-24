@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { supabaseConfigured } from './lib/supabase';
 import { Login } from './pages/Login';
 import { ResetPassword } from './pages/ResetPassword';
+import { ChangePassword } from './pages/ChangePassword';
 import { Overview } from './pages/Overview';
 import { Shipments } from './pages/Shipments';
 import { ShipmentDetail } from './pages/ShipmentDetail';
@@ -39,6 +40,7 @@ export function App() {
       <Route path="/" element={<Protected><Overview /></Protected>} />
       <Route path="/shipments" element={<Protected><Shipments /></Protected>} />
       <Route path="/shipments/:code" element={<Protected><ShipmentDetail /></Protected>} />
+      <Route path="/account/password" element={<Protected><ChangePassword /></Protected>} />
       <Route path="/payments" element={<Protected><Payments /></Protected>} />
       <Route path="/stock" element={<Protected><Stock /></Protected>} />
       <Route path="/reports" element={<Protected><Reports /></Protected>} />
